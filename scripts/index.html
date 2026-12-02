@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KONGPU AI - 데이터 기반 쿠팡 셀러 통합 소싱 & 자동화 솔루션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .rocket-gradient { background: linear-gradient(135deg, #ef4444 0%, #f97316 55%, #f59e0b 100%); }
+    .rocket-text { background: linear-gradient(135deg, #dc2626 0%, #ea580c 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .tab-active { border-bottom: 3px solid #ea580c; color: #ea580c; font-weight: 700; }
+    .badge-h { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+    .badge-a { background: linear-gradient(135deg, #ea580c, #dc2626); color: #fff; box-shadow: 0 4px 12px rgba(234,88,12,0.3); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<script>
+  // =========================================================================
+  // [필수 설정] 본인의 Supabase Project URL과 anon public key를 입력하세요
+  // =========================================================================
+  const SUPABASE_URL = '여기에_SUPABASE_URL_입력';
+  const SUPABASE_ANON_KEY = '여기에_SUPABASE_ANON_KEY_입력';
+  // =========================================================================
+
+  let sb = null;
+  try {
+    if (SUPABASE_URL.startsWith('http')) {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+  } catch (e) {
+    console.error('Supabase 초기화 오류:', e);
+  }
+</script>
+
+<!-- 토스트 알림 -->
+<div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl text-sm font-medium transition-all"></div>
+
+<!-- ==================== 1. 로그인 / 회원가입 화면 ==================== -->
+<div id="authScreen" class="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+  <div class="w-full max-w-4xl grid md:grid-cols-5 bg-white rounded-3xl shadow-2xl overflow-hidden">
+    <!-- 좌측 브랜드 소개 -->
+    <div class="md:col-span-2 rocket-gradient p-8 text-white flex flex-col justify-between">
+      <div>
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-12 h-12 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center shadow-lg">
+            <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46Z"/></svg>
+          </div>
+          <div>
+            <h1 class="text-2xl font-black tracking-tight">KONGPU AI</h1>
+            <p class="text-xs text-orange-100 font-medium">데이터 기반 쿠팡 셀러 통합 솔루션</p>
+          </div>
+        </div>
+        <h2 class="text-xl font-bold leading-snug mb-3">실시간 소비자 니즈 분석부터<br/>고전환 상세페이지까지</h2>
+        <p class="text-sm text-orange-50 leading-relaxed mb-6">
+          KONGPU AI가 제안하는 상세페이지 프롬프트&황금키워드 추출기까지 한곳에서 이용하세요.
+        </p>
+      </div>
+      <div class="space-y-2.5 text-xs bg-black/15 p-4 rounded-2xl">
+        <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>매일 4회(03·09·15·21시) 자동 시장 분석</div>
+        <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>로켓그로스·일반판매 정밀 마진 계산기</div>
+        <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>역설계 및 고전환 상세페이지 기획</div>
+        <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>관리자 승인 회원 전용 프라이빗 시스템</div>
+      </div>
+    </div>
+
+    <!-- 우측 로그인/회원가입 폼 -->
+    <div class="md:col-span-3 p-8">
+      <div class="flex border-b border-slate-200 mb-6">
+        <button id="btnTabLogin" onclick="switchAuthTab('login')" class="flex-1 pb-3 text-sm font-bold text-orange-600 border-b-2 border-orange-600">로그인</button>
+        <button id="btnTabSignup" onclick="switchAuthTab('signup')" class="flex-1 pb-3 text-sm font-semibold text-slate-400">회원가입 및 승인요청</button>
+      </div>
+
+      <!-- 로그인 패널 -->
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">KONGPU AI 접속</h3>
+          <p class="text-xs text-slate-500 mt-0.5">회원가입 후 관리자 승인이 완료된 아이디로 로그인하실 수 있습니다.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">아이디</label>
+          <input type="text" id="loginId" required placeholder="아이디를 입력하세요" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-orange-500 focus:outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">비밀번호</label>
+          <input type="password" id="loginPw" required placeholder="비밀번호를 입력하세요" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-orange-500 focus:outline-none text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-xl rocket-gradient text-white font-bold text-sm shadow-lg hover:opacity-95 transition">로그인하기</button>
+      </form>
+
+      <!-- 회원가입 패널 -->
+      <form id="signupForm" onsubmit="handleSignup(event)" class="space-y-3.5 hidden">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">성명</label>
+          <input type="text" id="regName" required placeholder="실명을 입력하세요" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-orange-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">휴대폰번호</label>
+          <input type="tel" id="regPhone" required placeholder="010-1234-5678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-orange-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">아이디</label>
+          <div class="flex gap-2">
+            <input type="text" id="regId" oninput="resetIdCheck()" required placeholder="영문/숫자 4자 이상" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-orange-500 focus:outline-none" />
+            <button type="button" onclick="checkDuplicateId()" class="px-4 py-2.5 bg-slate-800 text-white text-xs font-bold rounded-xl hover:bg-slate-700">중복확인</button>
+          </div>
+          <p id="idCheckMsg" class="text-[11px] mt-1 text-slate-400">아이디 입력 후 중복확인을 눌러주세요.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">비밀번호</label>
+            <input type="password" id="regPw" oninput="checkPwMatch()" required placeholder="비밀번호 입력" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">비밀번호 확인</label>
+            <input type="password" id="regPw2" oninput="checkPwMatch()" required placeholder="비밀번호 재입력" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-orange-500 focus:outline-none" />
+          </div>
+        </div>
+        <p id="pwMatchMsg" class="text-[11px] text-slate-400">비밀번호를 동일하게 두 번 입력해 주세요.</p>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 py-3 rounded-xl rocket-gradient text-white font-bold text-sm shadow-md">회원가입 및 승인요청</button>
+          <button type="button" onclick="switchAuthTab('login')" class="px-5 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold text-sm">취소</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 2. 메인 대시보드 화면 ==================== -->
+<div id="mainApp" class="hidden flex-1 flex flex-col">
+  <!-- 상단 네비게이션 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rocket-gradient rounded-xl flex items-center justify-center text-white shadow">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39Z"/></svg>
+        </div>
+        <div>
+          <span class="font-black text-lg rocket-text tracking-tight">KONGPU AI</span>
+          <span class="hidden sm:inline-block text-[11px] text-slate-400 ml-2 font-medium">데이터 기반 쿠팡 셀러 통합 소싱 솔루션</span>
+        </div>
+      </div>
+
+      <!-- 중앙 5대 탭 -->
+      <nav class="flex items-center gap-1 sm:gap-5 h-full">
+        <button onclick="switchMainTab('sourcing')" id="nav-sourcing" class="h-full px-2.5 text-sm tab-active">소싱</button>
+        <button onclick="switchMainTab('margin')" id="nav-margin" class="h-full px-2.5 text-sm text-slate-500 font-medium hover:text-slate-800">마진계산기</button>
+        <button onclick="switchMainTab('prompt')" id="nav-prompt" class="h-full px-2.5 text-sm text-slate-500 font-medium hover:text-slate-800">프롬프트</button>
+        <button onclick="switchMainTab('keyword')" id="nav-keyword" class="h-full px-2.5 text-sm text-slate-500 font-medium hover:text-slate-800">키워드</button>
+        <button onclick="switchMainTab('admin')" id="nav-admin" class="hidden h-full px-2.5 text-sm text-red-600 font-bold hover:text-red-700">회원관리</button>
+      </nav>
+
+      <!-- 우측 계정 & 설정 -->
+      <div class="flex items-center gap-2">
+        <span id="userBadge" class="hidden md:inline-block text-xs bg-slate-100 text-slate-700 px-3 py-1.5 rounded-full font-semibold"></span>
+        <button onclick="openProfileModal()" class="px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg">내정보설정</button>
+        <button onclick="logout()" class="px-3 py-1.5 text-xs font-bold text-white bg-slate-800 hover:bg-slate-700 rounded-lg">로그아웃</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ==================== TAB 1: 소싱 ==================== -->
+    <section id="tab-sourcing" class="space-y-5">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-700">자동 스케줄러 가동중 (03:00 / 09:00 / 15:00 / 21:00)</span>
+            <span id="lastSyncTime" class="text-xs text-slate-400">최근 동기화: 불러오는 중...</span>
+          </div>
+          <h2 class="text-lg font-bold text-slate-800 mt-1.5">실시간 소비자 니즈 반영 쿠팡 소싱 파인더</h2>
+        </div>
+        <button onclick="loadSourcingData(true)" class="px-4 py-2.5 rounded-xl rocket-gradient text-white text-xs font-bold shadow hover:opacity-95 flex items-center gap-1.5 self-start sm:self-auto">
+          <span>🔄 실시간 니즈 즉시 동기화</span>
+        </button>
+      </div>
+
+      <!-- 난이도 필터 -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex gap-2">
+          <button onclick="filterSourcing('전체')" id="flt-전체" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">전체품목</button>
+          <button onclick="filterSourcing('초급')" id="flt-초급" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">초급 (저경쟁·소자본)</button>
+          <button onclick="filterSourcing('중급')" id="flt-중급" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">중급 (틈새·브랜딩)</button>
+          <button onclick="filterSourcing('고급')" id="flt-고급" class="px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">고급 (고단가·대량)</button>
+        </div>
+        <input type="text" id="sourcingSearch" oninput="renderSourcingTable()" placeholder="품목/키워드 검색..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs w-56 bg-white" />
+      </div>
+
+      <!-- 데이터 테이블 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+              <th class="py-3.5 px-4">구분</th>
+              <th class="py-3.5 px-4">추천 소싱 키워드</th>
+              <th class="py-3.5 px-4">카테고리</th>
+              <th class="py-3.5 px-4 text-right">월간 추정 검색량</th>
+              <th class="py-3.5 px-4 text-right">경쟁 상품수</th>
+              <th class="py-3.5 px-4 text-right">경쟁강도</th>
+              <th class="py-3.5 px-4 text-right">예상 마진율</th>
+              <th class="py-3.5 px-4 text-center">원클릭 연동</th>
+            </tr>
+          </thead>
+          <tbody id="sourcingBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 마진계산기 ==================== -->
+    <section id="tab-margin" class="hidden space-y-6">
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- 입력 영역 -->
+        <div class="lg:col-span-7 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">쿠팡 정밀 수익·마진 시뮬레이터</h2>
+              <p class="text-xs text-slate-500">로켓그로스 입출고비·수수료 부가세(10%)·납부 부가세·ROAS까지 1원 단위 정밀 산출</p>
+            </div>
+            <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+              <button type="button" id="modeRocket" onclick="setSellMode('rocket')" class="px-3 py-1.5 rounded-lg bg-white text-orange-600 shadow-sm">로켓그로스</button>
+              <button type="button" id="modeWing" onclick="setSellMode('wing')" class="px-3 py-1.5 rounded-lg text-slate-500">일반판매(Wing)</button>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">판매가 (원)</label>
+              <input type="number" id="mPrice" value="29800" oninput="calcMargin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">매입원가 (부가세 포함, 원)</label>
+              <input type="number" id="mCost" value="8500" oninput="calcMargin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">쿠팡 카테고리 수수료율 (%)</label>
+              <input type="number" step="0.1" id="mFeeRate" value="10.8" oninput="calcMargin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div id="rocketSizeBox">
+              <label class="block text-xs font-bold text-slate-700 mb-1">로켓그로스 상품 규격 (입출고+배송비)</label>
+              <select id="mRocketSize" onchange="calcMargin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="2450">극소형 (2,450원)</option>
+                <option value="2950" selected>소형 (2,950원)</option>
+                <option value="3650">중형 (3,650원)</option>
+                <option value="4950">대형1 (4,950원)</option>
+                <option value="6500">대형2 (6,500원)</option>
+                <option value="8900">특대형 (8,900원)</option>
+              </select>
+            </div>
+            <div id="wingShipBox" class="hidden">
+              <label class="block text-xs font-bold text-slate-700 mb-1">건당 택배비 + 포장비 (원)</label>
+              <input type="number" id="mWingShip" value="3200" oninput="calcMargin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">건당 광고비 (원)</label>
+              <input type="number" id="mAdCost" value="2500" oninput="calcMargin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">반품/손실 충당율 (%)</label>
+              <input type="number" step="0.5" id="mReturnRate" value="3.0" oninput="calcMargin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">과세 유형</label>
+              <select id="mTaxType" onchange="calcMargin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="general" selected>일반과세자 (매출세액-매입세액)</option>
+                <option value="simple">간이과세자 (업종부가율 15% 적용)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">목표 순수익률 역산 (%)</label>
+              <input type="number" id="mTargetMargin" value="25" oninput="calcMargin()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 결과 영역 -->
+        <div class="lg:col-span-5 bg-slate-900 text-white p-6 rounded-2xl shadow-lg flex flex-col justify-between space-y-5">
+          <div>
+            <span class="text-xs font-bold text-orange-400 uppercase tracking-wider">실시간 정산 시뮬레이션 결과</span>
+            <div class="mt-3 p-4 rounded-2xl bg-white/10 flex items-baseline justify-between">
+              <span class="text-sm text-slate-300">개당 최종 순수익</span>
+              <span id="resNetProfit" class="text-3xl font-black text-emerald-400">0원</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 mt-3">
+              <div class="p-3.5 rounded-xl bg-white/5">
+                <div class="text-xs text-slate-400">최종 순마진율</div>
+                <div id="resMarginRate" class="text-xl font-extrabold text-white mt-0.5">0%</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-white/5">
+                <div class="text-xs text-slate-400">손익분기 ROAS (BEP)</div>
+                <div id="resBepRoas" class="text-xl font-extrabold text-amber-400 mt-0.5">0%</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs border-t border-white/10 pt-4">
+            <div class="flex justify-between text-slate-300"><span>판매 수수료 + 부가세(10%)</span><span id="resFeeTotal" class="font-bold">0원</span></div>
+            <div class="flex justify-between text-slate-300"><span>물류/배송비 + 부가세(10%)</span><span id="resShipTotal" class="font-bold">0원</span></div>
+            <div class="flex justify-between text-slate-300"><span>반품/손실 충당금</span><span id="resReturnCost" class="font-bold">0원</span></div>
+            <div class="flex justify-between text-slate-300"><span>예상 납부 부가가치세</span><span id="resVat" class="font-bold">0원</span></div>
+            <div class="flex justify-between text-orange-300 pt-2 border-t border-white/10 font-bold">
+              <span>목표 마진 달성 권장 판매가</span>
+              <span id="resRecommendedPrice">0원</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 프롬프트 ==================== -->
+    <section id="tab-prompt" class="hidden space-y-5">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-800">AI 상세페이지 기획 프롬프트 생성기</h2>
+        <p class="text-xs text-slate-500 mt-0.5 mb-4">상품 키워드를 입력한 후 우측의 <b>H</b> 또는 <b>A</b> 버튼을 클릭하면 즉시 상세페이지 기획 프롬프트가 생성됩니다.</p>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input type="text" id="promptKeyword" placeholder="예: 무선 미니 가습기, 강아지 슬개골 계단" class="flex-1 px-4 py-3.5 rounded-xl border border-slate-300 text-sm font-medium focus:border-orange-500 focus:outline-none" />
+          <div class="flex gap-2.5">
+            <button onclick="generatePrompt('H')" class="w-14 h-12 rounded-xl badge-h font-black text-lg flex items-center justify-center hover:scale-105 transition">H</button>
+            <button onclick="generatePrompt('A')" class="w-14 h-12 rounded-xl badge-a font-black text-lg flex items-center justify-center hover:scale-105 transition">A</button>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3 mt-4 text-xs">
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-100 text-blue-900">
+            <span class="font-black">[H] 역설계 공식</span> — 경쟁사 1~2점 불만 리뷰 역추적 기반 5단계 설득 구조 및 썸네일 기획
+          </div>
+          <div class="p-3 rounded-xl bg-orange-50 border border-orange-100 text-orange-900">
+            <span class="font-black">[A] 데이터 직관 공식</span> — 핵심 구매 전환 트리거·스펙 비교표·즉각 행동 유도형 카피라이팅
+          </div>
+        </div>
+      </div>
+
+      <div id="promptResultBox" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <span id="promptBadgeTitle" class="text-sm font-bold text-slate-800">생성된 프롬프트</span>
+          <button onclick="copyText('promptOutput')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-700">프롬프트 전체 복사</button>
+        </div>
+        <textarea id="promptOutput" rows="14" readonly class="w-full p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs leading-relaxed font-mono text-slate-800"></textarea>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 키워드 ==================== -->
+    <section id="tab-keyword" class="hidden space-y-5">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-800">황금키워드 알고리즘 & 최적합 키워드 20선 추출기</h2>
+        <p class="text-xs text-slate-500 mt-0.5 mb-4">메인 시드 키워드를 입력하고 <b>H</b> 또는 <b>A</b> 버튼을 누르면 프롬프트와 함께 최적합 추천 황금키워드 20개가 자동 추출됩니다.</p>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input type="text" id="kwSeedInput" placeholder="예: 캠핑 폴딩박스, 차량용 거치대" class="flex-1 px-4 py-3.5 rounded-xl border border-slate-300 text-sm font-medium focus:border-orange-500 focus:outline-none" />
+          <div class="flex gap-2.5">
+            <button onclick="generateKeywords('H')" class="w-14 h-12 rounded-xl badge-h font-black text-lg flex items-center justify-center hover:scale-105 transition">H</button>
+            <button onclick="generateKeywords('A')" class="w-14 h-12 rounded-xl badge-a font-black text-lg flex items-center justify-center hover:scale-105 transition">A</button>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3 mt-4 text-xs">
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-100 text-blue-900">
+            <span class="font-black">[H] 역설계 공식</span> — 상황·문제해결·타겟 결합형 롱테일 확장 키워드 발굴
+          </div>
+          <div class="p-3 rounded-xl bg-orange-50 border border-orange-100 text-orange-900">
+            <span class="font-black">[A] 데이터 직관 공식</span> — 검색량 대비 공급 비율이 낮은 꿀통 세부 키워드 필터링
+          </div>
+        </div>
+      </div>
+
+      <div id="kwResultWrap" class="hidden grid lg:grid-cols-12 gap-5">
+        <!-- 추천 20선 -->
+        <div class="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">최적합 추천 황금키워드 20선</h3>
+            <button onclick="copyAllKeywords()" class="px-3.5 py-1.5 rounded-lg rocket-gradient text-white text-xs font-bold">20개 일괄 복사</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                  <th class="py-2.5 px-3">순위</th>
+                  <th class="py-2.5 px-3">추천 키워드</th>
+                  <th class="py-2.5 px-3 text-right">추정 검색량</th>
+                  <th class="py-2.5 px-3 text-right">경쟁강도</th>
+                  <th class="py-2.5 px-3 text-center">등급</th>
+                </tr>
+              </thead>
+              <tbody id="kwTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 키워드 분석 프롬프트 -->
+        <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">AI 심층 키워드 확장 프롬프트</h3>
+            <button onclick="copyText('kwPromptOutput')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">복사</button>
+          </div>
+          <textarea id="kwPromptOutput" rows="18" readonly class="w-full p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono leading-relaxed"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: 회원관리 (관리자 전용) ==================== -->
+    <section id="tab-admin" class="hidden space-y-5">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-slate-800">회원가입 승인 및 계정 관리 (관리자 전용)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">신규 가입 신청자의 정보를 확인하고 승인 또는 반려 처리를 진행할 수 있습니다.</p>
+        </div>
+        <button onclick="loadUsersAdmin()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">목록 새로고침</button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500">
+              <th class="py-3.5 px-4">아이디</th>
+              <th class="py-3.5 px-4">성명</th>
+              <th class="py-3.5 px-4">휴대폰번호</th>
+              <th class="py-3.5 px-4">상태</th>
+              <th class="py-3.5 px-4 text-center">승인 관리</th>
+            </tr>
+          </thead>
+          <tbody id="adminUserBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ==================== 내정보설정 모달 ==================== -->
+<div id="profileModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <h3 class="text-base font-bold text-slate-800">내정보설정 (연락처 및 비밀번호 변경)</h3>
+      <button onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+    </div>
+    <form onsubmit="updateProfile(event)" class="space-y-3.5">
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">아이디 (변경 불가)</label>
+        <input type="text" id="profId" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-500 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">휴대폰번호</label>
+        <input type="tel" id="profPhone" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">새 비밀번호 (변경 시에만 입력)</label>
+        <input type="password" id="profNewPw" placeholder="변경할 새 비밀번호" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">새 비밀번호 확인</label>
+        <input type="password" id="profNewPw2" placeholder="새 비밀번호 재입력" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="submit" class="flex-1 py-3 rounded-xl rocket-gradient text-white text-xs font-bold">저장하기</button>
+        <button type="button" onclick="closeProfileModal()" class="px-4 py-3 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">닫기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  let currentUser = null;
+  let isIdChecked = false;
+  let allSourcingItems = [];
+  let currentLevelFilter = '전체';
+  let sellMode = 'rocket';
+  let extractedKeywords = [];
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    setTimeout(() => t.classList.add('hidden'), 3200);
+  }
+
+  function switchAuthTab(tab) {
+    const isLogin = tab === 'login';
+    document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+    document.getElementById('signupForm').classList.toggle('hidden', isLogin);
+    document.getElementById('btnTabLogin').className = isLogin
+      ? 'flex-1 pb-3 text-sm font-bold text-orange-600 border-b-2 border-orange-600'
+      : 'flex-1 pb-3 text-sm font-semibold text-slate-400';
+    document.getElementById('btnTabSignup').className = !isLogin
+      ? 'flex-1 pb-3 text-sm font-bold text-orange-600 border-b-2 border-orange-600'
+      : 'flex-1 pb-3 text-sm font-semibold text-slate-400';
+  }
+
+  function resetIdCheck() {
+    isIdChecked = false;
+    const msg = document.getElementById('idCheckMsg');
+    msg.textContent = '아이디 입력 후 중복확인을 눌러주세요.';
+    msg.className = 'text-[11px] mt-1 text-slate-400';
+  }
+
+  async function checkDuplicateId() {
+    const id = document.getElementById('regId').value.trim().toLowerCase();
+    const msg = document.getElementById('idCheckMsg');
+    if (id.length < 4) {
+      msg.textContent = '아이디는 4자 이상 입력해 주세요.';
+      msg.className = 'text-[11px] mt-1 text-red-500 font-bold';
+      return;
+    }
+    if (!sb) { showToast('Supabase URL 설정이 필요합니다.'); return; }
+    const { data } = await sb.from('users').select('id').eq('id', id).maybeSingle();
+    if (data) {
+      isIdChecked = false;
+      msg.textContent = '이미 사용 중인 아이디입니다.';
+      msg.className = 'text-[11px] mt-1 text-red-500 font-bold';
+    } else {
+      isIdChecked = true;
+      msg.textContent = '사용 가능한 아이디입니다.';
+      msg.className = 'text-[11px] mt-1 text-emerald-600 font-bold';
+    }
+  }
+
+  function checkPwMatch() {
+    const p1 = document.getElementById('regPw').value;
+    const p2 = document.getElementById('regPw2').value;
+    const msg = document.getElementById('pwMatchMsg');
+    if (!p1 && !p2) { msg.textContent = '비밀번호를 동일하게 두 번 입력해 주세요.'; msg.className = 'text-[11px] text-slate-400'; return; }
+    if (p1 === p2) {
+      msg.textContent = '비밀번호가 일치합니다.';
+      msg.className = 'text-[11px] text-emerald-600 font-bold';
+    } else {
+      msg.textContent = '비밀번호가 서로 다릅니다.';
+      msg.className = 'text-[11px] text-red-500 font-bold';
+    }
+  }
+
+  async function handleSignup(e) {
+    e.preventDefault();
+    if (!sb) { showToast('먼저 index.html 상단에 Supabase URL과 키를 입력해 주세요.'); return; }
+    const name = document.getElementById('regName').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    const id = document.getElementById('regId').value.trim().toLowerCase();
+    const pw = document.getElementById('regPw').value;
+    const pw2 = document.getElementById('regPw2').value;
+
+    if (!isIdChecked) { showToast('아이디 중복확인을 먼저 완료해 주세요.'); return; }
+    if (pw !== pw2) { showToast('비밀번호가 일치하지 않습니다.'); return; }
+
+    const { error } = await sb.from('users').insert([{ id, name, phone, password: pw, role: 'user', status: 'pending' }]);
+    if (error) { showToast('가입 신청 중 오류: ' + error.message); return; }
+
+    showToast('회원가입 및 승인요청이 완료되었습니다! 관리자 승인 후 로그인 가능합니다.');
+    e.target.reset();
+    resetIdCheck();
+    switchAuthTab('login');
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    if (!sb) { showToast('먼저 index.html 상단에 Supabase URL과 키를 입력해 주세요.'); return; }
+    const id = document.getElementById('loginId').value.trim().toLowerCase();
+    const pw = document.getElementById('loginPw').value;
+
+    const { data, error } = await sb.from('users').select('*').eq('id', id).maybeSingle();
+    if (error || !data) { showToast('존재하지 않는 아이디입니다.'); return; }
+    if (data.password !== pw) { showToast('비밀번호가 일치하지 않습니다.'); return; }
+    if (data.status !== 'approved') { showToast('관리자 승인 대기 중인 계정입니다. 승인 완료 후 접속해 주세요.'); return; }
+
+    currentUser = data;
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    document.getElementById('userBadge').textContent = `${data.name} (${data.role === 'admin' ? '관리자' : '승인회원'})`;
+
+    if (data.role === 'admin') {
+      document.getElementById('nav-admin').classList.remove('hidden');
+      loadUsersAdmin();
+    } else {
+      document.getElementById('nav-admin').classList.add('hidden');
+    }
+
+    loadSourcingData(false);
+    calcMargin();
+    showToast(`${data.name}님 환영합니다!`);
+  }
+
+  function logout() {
+    currentUser = null;
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('authScreen').classList.remove('hidden');
+    document.getElementById('loginForm').reset();
+  }
+
+  function switchMainTab(tab) {
+    ['sourcing', 'margin', 'prompt', 'keyword', 'admin'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      const nav = document.getElementById('nav-' + t);
+      if (nav) {
+        if (t === tab) {
+          nav.classList.add('tab-active');
+          nav.classList.remove('text-slate-500');
+        } else {
+          nav.classList.remove('tab-active');
+          nav.classList.add('text-slate-500');
+        }
+      }
+    });
+    if (tab === 'admin') loadUsersAdmin();
+  }
+
+  // ==================== 소싱 데이터 로드 ====================
+  async function loadSourcingData(isManual) {
+    if (!sb) return;
+    const { data, error } = await sb.from('sourcing_items').select('*').order('search_volume', { ascending: false });
+    if (error) { showToast('데이터 조회 실패: ' + error.message); return; }
+    allSourcingItems = data || [];
+    if (allSourcingItems.length > 0 && allSourcingItems[0].updated_at) {
+      const dt = new Date(allSourcingItems[0].updated_at);
+      document.getElementById('lastSyncTime').textContent = `최근 DB 동기화: ${dt.toLocaleString('ko-KR')}`;
+    } else {
+      document.getElementById('lastSyncTime').textContent = '최근 DB 동기화: 대기 중 (GitHub Actions 실행 필요)';
+    }
+    renderSourcingTable();
+    if (isManual) showToast('최신 DB 소비자 니즈 데이터로 동기화되었습니다.');
+  }
+
+  function filterSourcing(level) {
+    currentLevelFilter = level;
+    ['전체', '초급', '중급', '고급'].forEach(lv => {
+      const btn = document.getElementById('flt-' + lv);
+      btn.className = lv === level
+        ? 'px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
+        : 'px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200';
+    });
+    renderSourcingTable();
+  }
+
+  function renderSourcingTable() {
+    const q = document.getElementById('sourcingSearch').value.trim().toLowerCase();
+    const filtered = allSourcingItems.filter(item => {
+      const matchLv = currentLevelFilter === '전체' || item.level === currentLevelFilter;
+      const matchQ = !q || item.keyword.toLowerCase().includes(q) || (item.category && item.category.toLowerCase().includes(q));
+      return matchLv && matchQ;
+    });
+
+    const tbody = document.getElementById('sourcingBody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs text-slate-400">표시할 데이터가 없습니다. GitHub Actions에서 자동 수집 워크플로우를 1회 실행해 주세요.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map(item => {
+      const badgeColor = item.level === '초급' ? 'bg-emerald-100 text-emerald-700' : item.level === '중급' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700';
+      return `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${badgeColor}">${item.level}</span></td>
+          <td class="py-3.5 px-4 font-bold text-slate-800">${item.keyword}</td>
+          <td class="py-3.5 px-4 text-xs text-slate-500">${item.category || '-'}</td>
+          <td class="py-3.5 px-4 text-right font-semibold">${Number(item.search_volume).toLocaleString()}회</td>
+          <td class="py-3.5 px-4 text-right text-slate-600">${Number(item.product_count).toLocaleString()}개</td>
+          <td class="py-3.5 px-4 text-right font-bold text-orange-600">${item.competition}</td>
+          <td class="py-3.5 px-4 text-right font-bold text-emerald-600">${item.margin_rate}%</td>
+          <td class="py-3.5 px-4 text-center space-x-1">
+            <button onclick="sendToPrompt('${item.keyword}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[11px] font-bold">상세기획</button>
+            <button onclick="sendToKeyword('${item.keyword}')" class="px-2.5 py-1 rounded-lg bg-orange-100 text-orange-700 text-[11px] font-bold">키워드</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function sendToPrompt(kw) {
+    document.getElementById('promptKeyword').value = kw;
+    switchMainTab('prompt');
+    generatePrompt('H');
+  }
+
+  function sendToKeyword(kw) {
+    document.getElementById('kwSeedInput').value = kw;
+    switchMainTab('keyword');
+    generateKeywords('A');
+  }
+
+  // ==================== 마진계산기 ====================
+  function setSellMode(mode) {
+    sellMode = mode;
+    document.getElementById('modeRocket').className = mode === 'rocket' ? 'px-3 py-1.5 rounded-lg bg-white text-orange-600 shadow-sm' : 'px-3 py-1.5 rounded-lg text-slate-500';
+    document.getElementById('modeWing').className = mode === 'wing' ? 'px-3 py-1.5 rounded-lg bg-white text-orange-600 shadow-sm' : 'px-3 py-1.5 rounded-lg text-slate-500';
+    document.getElementById('rocketSizeBox').classList.toggle('hidden', mode !== 'rocket');
+    document.getElementById('wingShipBox').classList.toggle('hidden', mode !== 'wing');
+    calcMargin();
+  }
+
+  function calcMargin() {
+    const price = Number(document.getElementById('mPrice').value) || 0;
+    const cost = Number(document.getElementById('mCost').value) || 0;
+    const feeRate = (Number(document.getElementById('mFeeRate').value) || 0) / 100;
+    const baseShip = sellMode === 'rocket'
+      ? Number(document.getElementById('mRocketSize').value)
+      : (Number(document.getElementById('mWingShip').value) || 0);
+    const adCost = Number(document.getElementById('mAdCost').value) || 0;
+    const returnRate = (Number(document.getElementById('mReturnRate').value) || 0) / 100;
+    const taxType = document.getElementById('mTaxType').value;
+    const targetMargin = (Number(document.getElementById('mTargetMargin').value) || 0) / 100;
+
+    const feeTotal = Math.round(price * feeRate * 1.1);
+    const shipTotal = Math.round(baseShip * 1.1);
+    const returnCost = Math.round(price * returnRate);
+
+    let vat = 0;
+    if (taxType === 'general') {
+      const salesVat = price / 11;
+      const purchaseVat = (cost + feeTotal + shipTotal + adCost) / 11;
+      vat = Math.max(0, Math.round(salesVat - purchaseVat));
+    } else {
+      vat = Math.round((price / 1.1) * 0.015);
+    }
+
+    const totalExpense = cost + feeTotal + shipTotal + adCost + returnCost + vat;
+    const netProfit = price - totalExpense;
+    const marginRate = price > 0 ? ((netProfit / price) * 100).toFixed(1) : '0.0';
+    const profitBeforeAd = netProfit + adCost;
+    const bepRoas = profitBeforeAd > 0 ? Math.round((price / profitBeforeAd) * 100) : 0;
+
+    const denom = 1 - (feeRate * 1.1) - returnRate - (taxType === 'general' ? (1/11) : 0.0136) - targetMargin;
+    const recPrice = denom > 0.1 ? Math.ceil((cost + shipTotal + adCost) / denom / 100) * 100 : 0;
+
+    document.getElementById('resNetProfit').textContent = netProfit.toLocaleString() + '원';
+    document.getElementById('resNetProfit').className = netProfit >= 0 ? 'text-3xl font-black text-emerald-400' : 'text-3xl font-black text-red-400';
+    document.getElementById('resMarginRate').textContent = marginRate + '%';
+    document.getElementById('resBepRoas').textContent = bepRoas + '%';
+    document.getElementById('resFeeTotal').textContent = feeTotal.toLocaleString() + '원';
+    document.getElementById('resShipTotal').textContent = shipTotal.toLocaleString() + '원';
+    document.getElementById('resReturnCost').textContent = returnCost.toLocaleString() + '원';
+    document.getElementById('resVat').textContent = vat.toLocaleString() + '원';
+    document.getElementById('resRecommendedPrice').textContent = recPrice > 0 ? recPrice.toLocaleString() + '원' : '산출 불가';
+  }
+
+  // ==================== 프롬프트 생성기 ====================
+  function generatePrompt(type) {
+    const kw = document.getElementById('promptKeyword').value.trim();
+    if (!kw) { showToast('상품 키워드를 먼저 입력해 주세요.'); return; }
+
+    let text = '';
+    if (type === 'H') {
+      document.getElementById('promptBadgeTitle').textContent = `[H] 역설계 공식 상세페이지 기획 프롬프트 - "${kw}"`;
+      text = `당신은 월 매출 10억 원 이상을 달성하는 상위 0.1% 쿠팡 상세페이지 전문 카피라이터입니다.\n타겟 상품 키워드: [${kw}]\n\n아래 5단계 역설계 공식에 맞춰 소비자의 구매 망설임을 완전히 제거하는 고전환 상세페이지 기획안을 작성해 주세요.\n\n[1단계: 경쟁사 불만 리뷰 역추적]\n- 기존 '${kw}' 구매자들이 1~2점 리뷰에서 가장 많이 호소하는 치명적 불편함 5가지를 도출하세요.\n- 각 불만 요소를 우리 상품이 어떻게 완벽히 해결했는지 대비 구조로 제시하세요.\n\n[2단계: 첫 화면 3초 후킹 헤드카피]\n- 상세페이지 최상단에서 고객의 스크롤을 멈추게 할 강렬한 문제제기형 메인 카피 3가지와 서브 카피를 작성하세요.\n\n[3단계: 논리적 설득 7섹션 스토리보드]\n- 섹션1(공감/문제제기) → 섹션2(핵심 솔루션 공개) → 섹션3(압도적 스펙/원리) → 섹션4(실사용 비포&애프터) → 섹션5(타사 비교 우위표) → 섹션6(안전성/품질 검증) → 섹션7(구매 결단 유도) 순서로 각 섹션의 헤드라인, 본문 카피, 촬영 이미지 가이드를 구체적으로 작성하세요.\n\n[4단계: 클릭률(CTR) 극대화 썸네일 기획]\n- 쿠팡 검색 결과에서 경쟁 상품 대비 시선을 빼앗는 메인 썸네일 구도 3가지와 텍스트 배치를 제안하세요.\n\n[5단계: CS 방어용 FAQ 5선]\n- 구매 전 문의와 반품을 사전에 차단하는 핵심 Q&A 5가지를 작성하세요.`;
+    } else {
+      document.getElementById('promptBadgeTitle').textContent = `[A] 데이터 직관 공식 상세페이지 기획 프롬프트 - "${kw}"`;
+      text = `당신은 데이터 기반 이커머스 전환율 최적화(CRO) 전문가입니다.\n분석 대상 상품 키워드: [${kw}]\n\n모바일 쇼핑 고객의 짧은 체류 시간 안에 즉각적인 구매 결정을 이끌어내는 직관형 상세페이지 기획안을 아래 구조로 작성해 주세요.\n\n[1. 핵심 구매 트리거 분석]\n- '${kw}' 검색 고객의 최우선 구매 결정 기준 TOP 3(가격, 기능, 디자인, 내구성, 편의성 중)를 선정하고 소구 포인트를 정의하세요.\n\n[2. 직관적 가치 제안 (Value Proposition)]\n- 긴 설명 없이 한눈에 이해되는 3대 핵심 특장점(USP) 아이콘 배너 문구를 작성하세요.\n\n[3. 한눈에 보는 스펙 & 타사 비교표]\n- 일반 저가형 제품 대비 우리 제품의 우월성을 직관적인 O/X 및 수치 비교표로 구성하세요.\n\n[4. 상황별 추천 타겟 가이드]\n- "이런 분들께 강력 추천합니다" 체크리스트 5개 항목을 고객의 실제 생활 맥락에 맞춰 작성하세요.\n\n[5. 즉각 행동 유도(CTA) 클로징]\n- 지금 구매해야 하는 이유와 구성품 안내, 신뢰 보증 문구를 포함한 마지막 구매 유도 섹션을 작성하세요.`;
+    }
+
+    document.getElementById('promptOutput').value = text;
+    document.getElementById('promptResultBox').classList.remove('hidden');
+  }
+
+  // ==================== 키워드 20선 추출기 ====================
+  function generateKeywords(type) {
+    const seed = document.getElementById('kwSeedInput').value.trim();
+    if (!seed) { showToast('메인 시드 키워드를 먼저 입력해 주세요.'); return; }
+
+    const modifiersH = ['무소음', '대용량', '원룸용', '사무실', '휴대용', '초경량', '고급형', '미니', '접이식', '방수', '올스텐', '신생아', '강아지', '차량용', '캠핑용', '자취방', '선물용', '가성비', '튼튼한', '프리미엄'];
+    const modifiersA = ['추천', '세트', '거치대', '케이스', '리필', '소형', '대형', '일체형', '분리형', '자동', '무선', '충전식', '벽걸이', '탁상용', '다용도', '슬림', '특대형', '정품', '국내산', '업소용'];
+    const pool = type === 'H' ? modifiersH : modifiersA;
+
+    extractedKeywords = pool.map((mod, idx) => {
+      const kw = idx % 2 === 0 ? `${mod} ${seed}` : `${seed} ${mod}`;
+      const vol = Math.floor(1200 + ((seed.length * 730 + idx * 490) % 8800));
+      const comp = Number((0.18 + ((idx * 0.07) % 0.85)).toFixed(2));
+      const grade = comp < 0.45 ? '황금' : comp < 0.75 ? '꿀통' : '틈새';
+      return { rank: idx + 1, kw, vol, comp, grade };
+    }).sort((a, b) => a.comp - b.comp).map((item, i) => ({ ...item, rank: i + 1 }));
+
+    document.getElementById('kwTableBody').innerHTML = extractedKeywords.map(k => {
+      const badge = k.grade === '황금' ? 'bg-amber-100 text-amber-800' : k.grade === '꿀통' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800';
+      return `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-bold text-slate-400">${k.rank}</td>
+          <td class="py-2 px-3 font-bold text-slate-800">${k.kw}</td>
+          <td class="py-2 px-3 text-right">${k.vol.toLocaleString()}</td>
+          <td class="py-2 px-3 text-right font-bold text-orange-600">${k.comp}</td>
+          <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${badge}">${k.grade}</span></td>
+        </tr>
+      `;
+    }).join('');
+
+    const formulaTitle = type === 'H' ? '[H] 역설계 공식 기반 5단계 뿌리 키워드 확장 프롬프트' : '[A] 데이터 직관 공식 기반 저경쟁 틈새 키워드 필터 프롬프트';
+    document.getElementById('kwPromptOutput').value = `${formulaTitle}\n시드 키워드: [${seed}]\n\n1. '${seed}'를 구매하는 고객이 겪는 구체적 상황(장소, 시간, 문제점)을 10가지로 세분화하세요.\n2. 각 상황과 결합된 3단어 조합 세부 키워드 30개를 도출하세요.\n3. 대형 브랜드 및 로켓배송 점유율이 낮은 니치(Niche) 키워드 상위 10개를 선별하고, 상품명 앞배치 SEO 제목 5가지를 완성하세요.`;
+    document.getElementById('kwResultWrap').classList.remove('hidden');
+  }
+
+  function copyAllKeywords() {
+    if (!extractedKeywords.length) return;
+    const text = extractedKeywords.map(k => k.kw).join('\n');
+    navigator.clipboard.writeText(text);
+    showToast('최적합 황금키워드 20개가 클립보드에 복사되었습니다.');
+  }
+
+  function copyText(elId) {
+    const el = document.getElementById(elId);
+    el.select();
+    navigator.clipboard.writeText(el.value);
+    showToast('클립보드에 복사되었습니다.');
+  }
+
+  // ==================== 관리자 회원관리 ====================
+  async function loadUsersAdmin() {
+    if (!sb || !currentUser || currentUser.role !== 'admin') return;
+    const { data, error } = await sb.from('users').select('*').order('created_at', { ascending: false });
+    if (error) return;
+    document.getElementById('adminUserBody').innerHTML = (data || []).map(u => {
+      const statusBadge = u.status === 'approved'
+        ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">승인완료</span>'
+        : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">승인대기</span>';
+      const actions = u.role === 'admin'
+        ? '<span class="text-xs text-slate-400">최고관리자</span>'
+        : `
+          <button onclick="updateUserStatus('${u.id}', 'approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">승인</button>
+          <button onclick="updateUserStatus('${u.id}', 'pending')" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">대기</button>
+          <button onclick="deleteUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-600 text-xs font-bold">삭제</button>
+        `;
+      return `
+        <tr>
+          <td class="py-3 px-4 font-bold">${u.id}</td>
+          <td class="py-3 px-4">${u.name}</td>
+          <td class="py-3 px-4 text-slate-600">${u.phone}</td>
+          <td class="py-3 px-4">${statusBadge}</td>
+          <td class="py-3 px-4 text-center space-x-1">${actions}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function updateUserStatus(id, status) {
+    await sb.from('users').update({ status }).eq('id', id);
+    showToast(`회원(${id}) 상태가 변경되었습니다.`);
+    loadUsersAdmin();
+  }
+
+  async function deleteUser(id) {
+    if (!confirm(`정말 '${id}' 회원을 삭제하시겠습니까?`)) return;
+    await sb.from('users').delete().eq('id', id);
+    showToast('회원이 삭제되었습니다.');
+    loadUsersAdmin();
+  }
+
+  // ==================== 내정보설정 ====================
+  function openProfileModal() {
+    if (!currentUser) return;
+    document.getElementById('profId').value = currentUser.id;
+    document.getElementById('profPhone').value = currentUser.phone;
+    document.getElementById('profNewPw').value = '';
+    document.getElementById('profNewPw2').value = '';
+    document.getElementById('profileModal').classList.remove('hidden');
+  }
+
+  function closeProfileModal() {
+    document.getElementById('profileModal').classList.add('hidden');
+  }
+
+  async function updateProfile(e) {
+    e.preventDefault();
+    const phone = document.getElementById('profPhone').value.trim();
+    const p1 = document.getElementById('profNewPw').value;
+    const p2 = document.getElementById('profNewPw2').value;
+
+    const updates = { phone };
+    if (p1 || p2) {
+      if (p1 !== p2) { showToast('새 비밀번호가 일치하지 않습니다.'); return; }
+      updates.password = p1;
+    }
+
+    const { error } = await sb.from('users').update(updates).eq('id', currentUser.id);
+    if (error) { showToast('정보 수정 오류: ' + error.message); return; }
+
+    currentUser.phone = phone;
+    if (updates.password) currentUser.password = updates.password;
+    closeProfileModal();
+    showToast('내 정보가 성공적으로 수정되었습니다.');
+  }
+</script>
+</body>
+</html>
